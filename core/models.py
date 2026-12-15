@@ -454,9 +454,17 @@ class Inversion(models.Model):
         self.actualizar_estado_general()
 
     def actualizar_estado_general(self):
-        hay_pendientes = self.cuotas.filter(estado='Pendiente').exists()
-        nuevo_estado = 'Activo' if hay_pendientes else 'Finalizado'
-        Inversion.objects.filter(id=self.id).update(estado=nuevo_estado)
+        tiene_cuotas = self.cuotas.exists()
+        hay_pendientes = self.cuotas.exclude(estado='Pagado').exists()
+
+        if tiene_cuotas and not hay_pendientes:
+            nuevo_estado = 'Finalizado'
+        else:
+            nuevo_estado = 'Activo'
+
+        Inversion.objects.filter(id=self.id).update(
+            estado=nuevo_estado
+        )
 
 
 def ruta_comprobante(instance, filename):
@@ -829,6 +837,7 @@ def al_guardar_inversion(sender, instance, created, **kwargs):
         instance.generar_cronograma_pagos()
 
 
+@receiver([post_save, post_delete], sender=AgendaPagos)
 @receiver([post_save, post_delete], sender=CuotaInversion)
 def al_cambiar_cuota(sender, instance, **kwargs):
     try:
