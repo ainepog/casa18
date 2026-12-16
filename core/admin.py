@@ -524,7 +524,7 @@ class InversionAdmin(admin.ModelAdmin):
             try:
                 cl = response.context_data.get('cl')
                 if cl:
-                    qs = cl.queryset
+                    qs = cl.queryset.filter(estado='Activo')
                     resumen = qs.order_by().values('moneda').annotate(total=Sum('capital_monto'))
                     totales = {item['moneda']: item['total'] for item in resumen}
                     response.context_data['totales_por_moneda'] = totales
